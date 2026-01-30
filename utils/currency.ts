@@ -3,16 +3,28 @@ import { getLocales } from 'expo-localization';
 export const formatCurrency = (amount: number) => {
   const locales = getLocales();
   const primaryLocale = locales[0];
-  const localeCode = primaryLocale?.languageTag || 'en-US';
-  const currencyCode = primaryLocale?.currencyCode || 'PKR'; // Fallback to PKR as requested if unknown, or maybe USD? User said "PKR should be good" as in "I think the app should get this from the region", implying he expects it to work for him. I'll default to USD if null, but if his region is PK, it will be PKR.
+  const currencyCode = 'PKR';
 
+  // For very large numbers, use K/M notation
+  if (amount >= 1000000) {
+    return `Rs. ${(amount / 100000).toFixed(1)}M`;
+  }
+  if (amount >= 100000) {
+    return `Rs. ${(amount / 1000).toFixed(1)}K`;
+  }
+  if (amount >= 10000) {
+    return `Rs. ${(amount / 1000).toFixed(2)}K`;
+  }
+
+  // For regular amounts, use compact formatting
   try {
-    return new Intl.NumberFormat(localeCode, {
-      style: 'currency',
-      currency: currencyCode,
+    const formatted = new Intl.NumberFormat('en-PK', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     }).format(amount);
+
+    return `Rs. ${formatted}`;
   } catch (e) {
-    // Fallback if Intl fails
-    return `${currencyCode} ${amount.toFixed(2)}`;
+    return `Rs. ${amount.toLocaleString('en-PK')}`;
   }
 };
